@@ -81,7 +81,7 @@ def business(city=None):
         'description': 'Indianapolis-based restoration and remodeling company. Emergency restoration calls are answered 24/7; office hours are Monday–Friday, 8am–4pm.',
         'logo': DOMAIN + '/image-assets/Becht_restoration_logo-01.svg',
         'image': DOMAIN + '/image-assets/hero-firedamage2.jpg',
-        'address': {'@type': 'PostalAddress', 'streetAddress': '5601 S Meridian Street, Suite D', 'addressLocality': 'Indianapolis', 'addressRegion': 'IN', 'postalCode': '46217', 'addressCountry': 'US'},
+        'address': {'@type': 'PostalAddress', 'streetAddress': '3535 E Michigan St', 'addressLocality': 'Indianapolis', 'addressRegion': 'IN', 'postalCode': '46201', 'addressCountry': 'US'},
         'openingHoursSpecification': [{'@type': 'OpeningHoursSpecification', 'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], 'opens': '00:00', 'closes': '23:59'}],
         'areaServed': {'@type': 'City', 'name': city + ', Indiana'} if city else [{'@type': 'AdministrativeArea', 'name': c + ' County, Indiana'} for c in COUNTIES],
         'sameAs': ['https://www.facebook.com/Becht-Pride-Residential', 'https://www.google.com/maps?q=place_id:ChIJe-L2WNFba4gRygWFgHQ8Qls&place_id=ChIJe-L2WNFba4gRygWFgHQ8Qls'],
@@ -162,7 +162,7 @@ def footer():
 <div class="footer-brand"><a class="logo" href="/"><img src="/image-assets/Becht_restoration_logo-01.svg" alt="Becht Pride Restoration and Remodeling" width="150" height="70" loading="lazy"></a><p>From cleanup to reconstruction. Restoration, remodeling, and home repairs across Central Indiana.</p><p>Based in Indianapolis. Serving homeowners across nine counties.</p></div>
 <div><h2>Services</h2><div class="footer-links">{core_links}</div></div>
 <div><h2>{anchor('/service-areas/', 'Service Areas')}</h2>{city_links()}</div>
-<div class="footer-contact"><h2>Contact Becht Pride</h2><p>{anchor(TEL, PHONE)}</p><p>5601 S Meridian Street, Suite D<br>Indianapolis, IN 46217</p><p><strong>Emergency restoration: 24/7</strong><br>Office: Mon–Fri, 8am–4pm<br>Office closed Saturday and Sunday</p><p>{anchor('https://bechtpride.com/privacy-policy/', 'Privacy policy')}</p></div>
+<div class="footer-contact"><h2>Contact Becht Pride</h2><p>{anchor(TEL, PHONE)}</p><p>3535 E Michigan St<br>Indianapolis, IN 46201</p><p><strong>Emergency restoration: 24/7</strong><br>Office: Mon–Fri, 8am–4pm<br>Office closed Saturday and Sunday</p><p>{anchor('https://bechtpride.com/privacy-policy/', 'Privacy policy')}</p></div>
 </div><div class="footer-bottom">© 2026 Becht Pride Restoration and Remodeling. All rights reserved.</div></div></footer>
 <script src="/js/main.js" defer></script></body></html>'''
 
