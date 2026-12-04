@@ -58,7 +58,7 @@ class Page(HTMLParser):
 
 
 urls = [e.text for e in ET.parse(SITE / 'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-assert len(urls) == len(set(urls)) == 31
+assert len(urls) == len(set(urls)) == 33
 pages = {urlsplit(u).path: Page(urlsplit(u).path) for u in urls}
 assert len({p.title for p in pages.values()}) == len(pages), 'Duplicate titles'
 assert len({p.description for p in pages.values()}) == len(pages), 'Duplicate descriptions'
@@ -103,8 +103,15 @@ for path, page in pages.items():
             assert node['url'] == page.canonical
     if path.startswith('/services/'):
         assert any(x['@type'] == 'Service' for x in graph)
-        for heading in ['What’s included', 'Our process', 'Insurance help', 'Service area', 'Related services']:
+        no_insurance = path in ['/services/flood-damage/', '/services/storm-damage/', '/services/basement-finishing/']
+        for heading in ['What’s included', 'Our process', 'Service area', 'Related services'] + ([] if no_insurance else ['Insurance help']):
             assert heading in ' '.join(page.text), f'{path}: missing {heading}'
+        if no_insurance:
+            visible = ' '.join(page.text).lower() + page.title.lower() + page.description.lower() + json.dumps(page.schemas).lower()
+            for word in ['insurance', 'insurer', 'adjuster', 'claim', 'deductible', 'policy']:
+                if word == 'policy': visible = visible.replace('privacy policy', '')
+                assert word not in visible, f'{path}: insurance wording ({word})'
+            assert sum(1 for n in graph if n['@type'] == 'FAQPage' for _ in n['mainEntity']) >= 7, f'{path}: FAQ count'
 
 cities = json.loads((ROOT / 'content/seo/cities.json').read_text())
 assert len(cities) == 14
@@ -119,7 +126,7 @@ for city in cities:
     assert page.forms[0]['data-location'] == city['name']
     graph = page.schemas[0]['@graph']
     assert graph[0]['areaServed']['name'] == city['name'] + ', Indiana'
-    for slug in ['water-damage', 'fire-damage', 'mold-remediation', 'storm-damage', 'home-remodeling', 'kitchen-bathroom-remodeling']:
+    for slug in ['water-damage', 'flood-damage', 'fire-damage', 'mold-remediation', 'storm-damage', 'home-remodeling', 'basement-finishing', 'kitchen-bathroom-remodeling']:
         assert '/services/' + slug + '/' in page.links
     normalized.append(' '.join(city['paragraphs']).replace(city['name'], '[city]'))
 assert len(set(normalized)) == 14, 'City copy is only a name swap'

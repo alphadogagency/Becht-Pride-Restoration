@@ -10,7 +10,7 @@ import csv
 import io
 import json
 import re
-from seo_services import SERVICES, RESTORATION, CORE
+from seo_services import SERVICES, RESTORATION, CORE, NO_INSURANCE
 from tracking import GTM_HEAD, GTM_BODY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,12 +29,16 @@ COUNTIES = ['Boone', 'Hamilton', 'Hancock', 'Hendricks', 'Johnson', 'Madison', '
 BY_SLUG = {s['slug']: s for s in SERVICES}
 ALIASES = {'handyman': 'handyman-repairs', 'remodeling': 'home-remodeling'}
 TODAY = '2026-10-09'
+# Pages added or rewritten after the original release carry their own date.
+LASTMOD = {service_path: '2026-12-04' for service_path in ['/services/flood-damage/', '/services/storm-damage/', '/services/basement-finishing/', '/services/water-damage/', '/services/home-remodeling/']}
 PAGES = []
 
 DESCRIPTIONS = {
     'water-damage': 'Water damage restoration in Indianapolis: extraction, drying and repairs with 24/7 emergency help. Call (463) 238-4357 for your free estimate today.',
     'fire-damage': 'Fire damage restoration in Indianapolis: smoke cleanup, soot removal and rebuilding after a fire. Call (463) 238-4357 to discuss a free estimate.',
     'mold-remediation': 'Mold remediation in Indianapolis: assessment, containment, cleanup and repairs with moisture in mind. Call (463) 238-4357 for a free project estimate.',
+    'flood-damage': 'Flood damage and basement water cleanup in Indianapolis: water removal, drying and rebuilding by one company. Call (463) 238-4357 for 24/7 help.',
+    'basement-finishing': 'Basement finishing and remodeling in Indianapolis: framing, drywall, flooring and lighting by one company. Call (463) 238-4357 for a free estimate.',
     'storm-damage': 'Storm damage restoration in Indianapolis: tarping, water cleanup and repairs after wind or rain. Call (463) 238-4357 for emergency help and an estimate.',
     'home-remodeling': 'Home remodeling in Indianapolis: full renovations, basement finishing and post-damage rebuilding. Call (463) 238-4357 for a free project estimate.',
     'kitchen-bathroom-remodeling': 'Kitchen and bathroom remodeling in Indianapolis: showers, cabinets, tile and room updates. Call (463) 238-4357 to arrange your free project estimate.',
@@ -132,9 +136,9 @@ def head(path, title, description, data):
 
 def nav_groups():
     groups = [
-        ('Restoration', [(service_path(s), BY_SLUG[s]['name']) for s in RESTORATION]),
+        ('Restoration', [(service_path(s), BY_SLUG[s].get('nav', BY_SLUG[s]['name'])) for s in RESTORATION]),
         ('Reconstruction', [(service_path('home-remodeling') + '#reconstruction', 'Rebuild after property damage'), (service_path('drywall'), 'Drywall repairs'), (service_path('painting'), 'Painting & finishing')]),
-        ('Remodeling', [(service_path('home-remodeling'), 'Home remodeling'), (service_path('kitchen-bathroom-remodeling'), 'Kitchens & bathrooms')]),
+        ('Remodeling', [(service_path('home-remodeling'), 'Home remodeling'), (service_path('basement-finishing'), 'Basement finishing'), (service_path('kitchen-bathroom-remodeling'), 'Kitchens & bathrooms')]),
         ('Handyman', [(service_path(s['slug']), s['name']) for s in SERVICES if s['group'] == 'handyman']),
     ]
     return ''.join('<div class="seo-nav-group"><p class="seo-nav-label">' + label + '</p>' + ''.join(anchor(url, name) for url, name in links) + '</div>' for label, links in groups)
@@ -172,7 +176,7 @@ def picture(key, alt, eager=False):
     priority = 'fetchpriority="high"' if eager else 'loading="lazy"'
     if key in galleries:
         return f'<img src="{galleries[key]}" alt="{esc(alt)}" {priority} decoding="async">'
-    dimensions = {'water': (800, 533), 'fire': (800, 1200), 'mold': (800, 450), 'storm': (800, 533), 'remodeling': (800, 533), 'bathroom': (946, 1255), 'flooring': (1008, 567), 'restoration': (1160, 756)}
+    dimensions = {'water': (800, 533), 'fire': (800, 1200), 'mold': (800, 450), 'storm': (800, 533), 'remodeling': (800, 533), 'bathroom': (946, 1255), 'flooring': (1008, 567), 'restoration': (1160, 756), 'basement': (1200, 800)}
     w, h = dimensions[key]
     return f'<picture><source type="image/webp" srcset="/ppc/assets/{key}-480.webp {min(w,480)}w, /ppc/assets/{key}-960.webp {min(w,960)}w" sizes="(max-width: 760px) 100vw, 48vw"><img src="/ppc/assets/{key}.jpg" width="{w}" height="{h}" alt="{esc(alt)}" {priority} decoding="async"></picture>'
 
@@ -183,7 +187,7 @@ def hero(title, summary, eyebrow, crumbs, image='restoration', alt='Fire-damaged
 
 
 def cards(slugs=CORE):
-    alts = {'water': 'Interior affected by water damage', 'fire': 'Fire-damaged interior before cleanup', 'mold': 'Visible mold on an interior surface', 'storm': 'Storm damage affecting a home', 'remodeling': 'Interior remodeling inspiration', 'bathroom': 'Bathroom vanity and tile from the Becht Pride project gallery'}
+    alts = {'water': 'Interior affected by water damage', 'fire': 'Fire-damaged interior before cleanup', 'mold': 'Visible mold on an interior surface', 'storm': 'Storm damage affecting a home', 'remodeling': 'Interior remodeling inspiration', 'bathroom': 'Bathroom vanity and tile from the Becht Pride project gallery', 'basement': 'Finished basement living area with seating and recessed lighting'}
     return '<div class="services-grid seo-service-grid">' + ''.join(f'<article class="service-card"><div class="service-card-image">{picture(BY_SLUG[s]["image"], alts.get(BY_SLUG[s]["image"], BY_SLUG[s]["name"]))}</div><div class="service-card-body"><h3>{anchor(service_path(s), BY_SLUG[s]["name"])}</h3><p>{esc(BY_SLUG[s]["included"][0])}.</p>{anchor(service_path(s), "Explore " + BY_SLUG[s]["name"].lower(), "service-card-link")}</div></article>' for s in slugs) + '</div>'
 
 
@@ -223,19 +227,24 @@ def service_page(s):
     crumbs = [('Home', '/'), (s['name'], path)]
     emergency = s['group'] == 'restoration'
     summary = '24/7 emergency help, a clear repair plan, and one company from cleanup through reconstruction.' if emergency else 'Thoughtful improvements, a clear scope, and one local team to coordinate the work.'
-    body = hero(s['name'] + ' in Indianapolis & Central Indiana', summary, 'Restoration • Indianapolis, IN' if emergency else 'Home improvements • Indianapolis, IN', crumbs, s['image'], s['name'] + ' — service illustration' if s['image'] in ['water','fire','mold','storm','remodeling'] else s['name'] + ' project detail')
+    summary = s.get('summary', summary)
+    body = hero(s.get('h1', s['name'] + ' in Indianapolis & Central Indiana'), summary, 'Restoration • Indianapolis, IN' if emergency else 'Home improvements • Indianapolis, IN', crumbs, s['image'], s['alt'] if 'alt' in s else s['name'] + ' — service illustration' if s['image'] in ['water','fire','mold','storm','remodeling'] else s['name'] + ' project detail')
     body += '<section class="service-content"><div class="container seo-reading-grid"><div class="service-main">'
     body += '<h2>' + esc(s['name']) + ' for your home</h2><p>' + esc(s['intro']) + '</p><p>' + esc(s['detail']) + '</p>'
+    body += ''.join('<p class="seo-inline-link">' + anchor(service_path(x), label) + '</p>' for x, label in s.get('also', []))
     body += '<h2>What’s included</h2><ul>' + ''.join('<li>' + esc(x) + '</li>' for x in s['included']) + '</ul>'
     if s['slug'] == 'kitchen-bathroom-remodeling':
         body += '<section class="seo-project-photos"><h2>Bathroom details from our project gallery</h2><div class="service-gallery-grid">'
         for filename, alt in [('customshowertile.avif', 'Custom tile shower from the Becht Pride project gallery'), ('bluevanity.avif', 'Bathroom with a blue vanity and tile floor'), ('newshower.avif', 'Tiled shower installation'), ('twinremodel.avif', 'Bathroom remodeling detail')]:
             body += f'<img src="/gallery/bathroom-remodels/{filename}" alt="{alt}" loading="lazy" decoding="async">'
         body += '</div></section>'
+    for heading, paragraphs, links in s.get('sections', []):
+        body += '<h2>' + esc(heading) + '</h2>' + ''.join('<p>' + esc(x) + '</p>' for x in paragraphs) + ''.join('<p class="seo-inline-link">' + anchor('/services/' + x.replace('#', '/#') if '#' in x else service_path(x), label) + '</p>' for x, label in links)
     body += '<h2>Our process</h2><ol class="seo-process">' + ''.join(f'<li><h3>{esc(a)}</h3><p>{esc(b)}</p></li>' for a, b in s['steps']) + '</ol>'
     if s['slug'] == 'home-remodeling':
         body += '<section id="reconstruction"><h2>Reconstruction after property damage</h2><p>Our restoration and remodeling teams connect cleanup with rebuilding. Once affected areas are ready, we can repair or replace drywall, flooring, cabinets, trim, and other finishes. We discuss the repair scope and any optional upgrades separately, including how to keep insurance-related repairs distinct from planned improvements.</p><p>Tell us about the loss and the rooms involved so the assessment and estimate can account for the complete project.</p></section>'
-    body += '<h2>Insurance help and repair estimates</h2><p>' + ('We can document the damage, provide repair estimates, and communicate with your adjuster about the scope of work. Your insurer determines policy coverage, deductibles, and payment. Optional upgrades should be discussed separately from the damage-related repair estimate.' if emergency else 'For work connected to an insured property loss, we can document the proposed repairs and provide an estimate for your adjuster. Routine maintenance and planned improvements are quoted as their own projects. Coverage depends on your policy and is decided by your insurer.') + '</p>'
+    if s['slug'] not in NO_INSURANCE:
+        body += '<h2>Insurance help and repair estimates</h2><p>' + ('We can document the damage, provide repair estimates, and communicate with your adjuster about the scope of work. Your insurer determines policy coverage, deductibles, and payment. Optional upgrades should be discussed separately from the damage-related repair estimate.' if emergency else 'For work connected to an insured property loss, we can document the proposed repairs and provide an estimate for your adjuster. Routine maintenance and planned improvements are quoted as their own projects. Coverage depends on your policy and is decided by your insurer.') + '</p>'
     body += '<h2>Service area</h2><p>Based in Indianapolis, we serve homeowners across ' + ', '.join(COUNTIES[:-1]) + ', and ' + COUNTIES[-1] + ' Counties. Explore your city for local information and estimate requests.</p>' + city_links()
     body += faqs_html(s['faqs'], s['name'] + ': common questions')
     related = [x for x in RESTORATION if x != s['slug']] + ['home-remodeling'] if emergency else [x['slug'] for x in SERVICES if x['group'] != 'restoration' and x['slug'] != s['slug']]
@@ -320,7 +329,7 @@ def redirects():
 
 def reports():
     urls = [DOMAIN + p['path'] for p in PAGES]
-    (SITE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+    (SITE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{DOMAIN}{p["path"]}</loc><lastmod>{LASTMOD.get(p["path"], TODAY)}</lastmod></url>\n' for p in PAGES) + '</urlset>\n')
     (SITE / 'robots.txt').write_text('User-agent: *\nAllow: /\n\nSitemap: ' + DOMAIN + '/sitemap.xml\n')
     report = io.StringIO()
     writer = csv.writer(report)

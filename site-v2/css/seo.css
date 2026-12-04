@@ -94,6 +94,7 @@ body{font-family:Inter,Arial,sans-serif}
 .seo-area-links a{text-decoration:underline;text-underline-offset:4px}
 .seo-related{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
 .seo-related a{text-decoration:underline;color:var(--navy)}
+.seo-reading-grid .service-main p.seo-inline-link a{text-decoration:underline;text-underline-offset:4px;color:var(--navy);font-weight:600}
 .seo-footer-grid{grid-template-columns:1.1fr 1fr 1.3fr 1fr;gap:32px}
 .seo-footer-grid h2{font-size:1rem;color:#fff;margin:0 0 20px}
 .seo-footer-grid h2 a{color:#fff}
