@@ -163,7 +163,7 @@ def header():
 def footer():
     core_links = ''.join(anchor(service_path(s), BY_SLUG[s]['name']) for s in CORE + ['handyman-repairs'])
     return f'''<footer class="footer"><div class="container"><div class="footer-grid seo-footer-grid">
-<div class="footer-brand"><a class="logo" href="/"><img src="/image-assets/Becht_restoration_logo-01.svg" alt="Becht Pride Restoration and Remodeling" width="150" height="70" loading="lazy"></a><p>From cleanup to reconstruction. Restoration, remodeling, and home repairs across Central Indiana.</p><p>Based in Indianapolis. Serving homeowners across nine counties.</p></div>
+<div class="footer-brand"><a class="logo" href="/"><img src="/image-assets/Becht_restoration_logo-01.svg" alt="Becht Pride Restoration and Remodeling" width="150" height="70" loading="lazy"></a><p>From cleanup to reconstruction. Restoration, remodeling, and home repairs across Central Indiana.</p><p>Based in Indianapolis. Serving homeowners across nine counties.</p><p>Need house cleaning? Visit {anchor('https://bechtpride.com/', 'Becht Pride Cleaning Services')}.</p></div>
 <div><h2>Services</h2><div class="footer-links">{core_links}</div></div>
 <div><h2>{anchor('/service-areas/', 'Service Areas')}</h2>{city_links()}</div>
 <div class="footer-contact"><h2>Contact Becht Pride</h2><p>{anchor(TEL, PHONE)}</p><p>3535 E Michigan St<br>Indianapolis, IN 46201</p><p><strong>Emergency restoration: 24/7</strong><br>Office: Mon–Fri, 8am–4pm<br>Office closed Saturday and Sunday</p><p>{anchor('https://bechtpride.com/privacy-policy/', 'Privacy policy')}</p></div>
@@ -181,9 +181,14 @@ def picture(key, alt, eager=False):
     return f'<picture><source type="image/webp" srcset="/ppc/assets/{key}-480.webp {min(w,480)}w, /ppc/assets/{key}-960.webp {min(w,960)}w" sizes="(max-width: 760px) 100vw, 48vw"><img src="/ppc/assets/{key}.jpg" width="{w}" height="{h}" alt="{esc(alt)}" {priority} decoding="async"></picture>'
 
 
-def hero(title, summary, eyebrow, crumbs, image='restoration', alt='Fire-damaged kitchen and its restored interior'):
+# Owner-approved proof points (Ben Becht, December 4, 2026) for these service pages.
+PROOF_SLUGS = {'water-damage', 'flood-damage', 'storm-damage', 'mold-remediation', 'home-remodeling', 'basement-finishing'}
+PROOF_NOTE = ' · IICRC-certified restoration team · Make-it-right guarantee'
+
+
+def hero(title, summary, eyebrow, crumbs, image='restoration', alt='Fire-damaged kitchen and its restored interior', proof=False):
     trail = '<nav class="seo-breadcrumb" aria-label="Breadcrumb">' + '<span aria-hidden="true"> / </span>'.join(anchor(route, name) for name, route in crumbs[:-1]) + '<span aria-hidden="true"> / </span><span aria-current="page">' + esc(crumbs[-1][0]) + '</span></nav>'
-    return f'''<section class="seo-hero"><div class="container">{trail}<div class="seo-hero-grid"><div><p class="seo-eyebrow">{esc(eyebrow)}</p><h1>{esc(title)}</h1><p class="seo-lead">{esc(summary)}</p>{buttons()}<p class="seo-hero-note">Insured &amp; bonded · Free estimates</p></div><div class="seo-hero-photo">{picture(image, alt, True)}</div></div></div></section>'''
+    return f'''<section class="seo-hero"><div class="container">{trail}<div class="seo-hero-grid"><div><p class="seo-eyebrow">{esc(eyebrow)}</p><h1>{esc(title)}</h1><p class="seo-lead">{esc(summary)}</p>{buttons()}<p class="seo-hero-note">Insured &amp; bonded · Free estimates{PROOF_NOTE if proof else ""}</p></div><div class="seo-hero-photo">{picture(image, alt, True)}</div></div></div></section>'''
 
 
 def cards(slugs=CORE):
@@ -228,7 +233,7 @@ def service_page(s):
     emergency = s['group'] == 'restoration'
     summary = '24/7 emergency help, a clear repair plan, and one company from cleanup through reconstruction.' if emergency else 'Thoughtful improvements, a clear scope, and one local team to coordinate the work.'
     summary = s.get('summary', summary)
-    body = hero(s.get('h1', s['name'] + ' in Indianapolis & Central Indiana'), summary, 'Restoration • Indianapolis, IN' if emergency else 'Home improvements • Indianapolis, IN', crumbs, s['image'], s['alt'] if 'alt' in s else s['name'] + ' — service illustration' if s['image'] in ['water','fire','mold','storm','remodeling'] else s['name'] + ' project detail')
+    body = hero(s.get('h1', s['name'] + ' in Indianapolis & Central Indiana'), summary, 'Restoration • Indianapolis, IN' if emergency else 'Home improvements • Indianapolis, IN', crumbs, s['image'], s['alt'] if 'alt' in s else s['name'] + ' — service illustration' if s['image'] in ['water','fire','mold','storm','remodeling'] else s['name'] + ' project detail', proof=s['slug'] in PROOF_SLUGS)
     body += '<section class="service-content"><div class="container seo-reading-grid"><div class="service-main">'
     body += '<h2>' + esc(s['name']) + ' for your home</h2><p>' + esc(s['intro']) + '</p><p>' + esc(s['detail']) + '</p>'
     body += ''.join('<p class="seo-inline-link">' + anchor(service_path(x), label) + '</p>' for x, label in s.get('also', []))

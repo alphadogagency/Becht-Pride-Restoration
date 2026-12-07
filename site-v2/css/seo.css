@@ -103,6 +103,8 @@ body{font-family:Inter,Arial,sans-serif}
 .seo-footer-grid a:hover{text-decoration:underline}
 .seo-footer-grid .footer-contact p,.seo-footer-grid .footer-brand p{font-size:.82rem;color:#d2d5e4;line-height:1.85}
 .seo-footer-grid .footer-brand .logo img{height:70px;width:150px;background:#fff;border-radius:6px;padding:8px}
+.seo-footer-grid .footer-brand p a{color:var(--accent)}
+.seo-footer-grid .footer-brand p a:hover{text-decoration:underline}
 .seo-reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .seo-reviews figure{padding:26px;margin:0;border:1px solid var(--border);border-radius:10px;background:var(--bg-warm)}
 .seo-reviews blockquote{font-size:.97rem;line-height:1.85;margin:0 0 20px;color:#475163}
